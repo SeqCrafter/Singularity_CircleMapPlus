@@ -54,12 +54,14 @@ jobs:
                 # Build the container and name by tag
                 echo "Tag is $tag."
                 container="$repo:$tag.sif"
-                apptainer build --fakeroot container.sif "$recipe"
-                if [ "$?" == "0" ]; then
+                # Build as root to avoid unprivileged mount namespace restrictions on hosted runners.
+                if sudo "$(command -v apptainer)" build container.sif "$recipe"; then
                     echo "Successfully built container $container."                
+                    sudo chown "$(id -u):$(id -g)" container.sif
                     mv container.sif "$container"
                 else
                     echo "There was an issue building $container."          
+                    exit 1
                 fi
             done
       - name: Upload Release Assets
