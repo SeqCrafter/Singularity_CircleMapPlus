@@ -67,8 +67,12 @@ jobs:
       - name: Upload Release Assets
         if: ${{ env.release_tag != env.latest_tag }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          upload_url: ${{ steps.create_release.outputs.upload_url }} 
-          tag_name: ${{ env.release_tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          hub release edit $(find . -type f -name "*.sif" -printf "-a %p ") -m "" "$tag_name" 
+          shopt -s nullglob
+          images=(./*.sif)
+          if [ "${#images[@]}" -eq 0 ]; then
+              echo "No .sif images found to upload."
+              exit 1
+          fi
+          gh release upload "$release_tag" "${images[@]}" --repo "$GITHUB_REPOSITORY" --clobber
